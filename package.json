@@ -1,6 +1,6 @@
 {
   "name": "wp-full-screen-search",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Converts default WordPress search to full screen search overlay.",
   "license": "GPL-2.0-or-later",
   "private": true,

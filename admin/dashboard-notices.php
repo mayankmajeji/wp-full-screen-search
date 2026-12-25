@@ -3,6 +3,9 @@
 /**
  * Notices template
  */
+if (! defined('ABSPATH')) {
+	exit; // Exit if accessed directly.
+}
 ?>
 <div class="notice notice-success is-dismissible <?php echo esc_attr($this->plugin_name); ?>-notice-welcome">
 	<p>
@@ -22,7 +25,7 @@
 			event.preventDefault();
 			$.post(ajaxurl, {
 				action: '<?php echo esc_html($this->plugin_name) . '_dismiss_dashboard_notices'; ?>',
-				nonce: '<?php echo esc_html(wp_create_nonce($this->plugin_name) . '-nonce'); ?>'
+				nonce: '<?php echo esc_html(wp_create_nonce($this->plugin_name . '-nonce')); ?>'
 			});
 			$('.<?php echo esc_html($this->plugin_name); ?>-notice-welcome').remove();
 		});

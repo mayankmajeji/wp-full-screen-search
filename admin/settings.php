@@ -1,3 +1,8 @@
+<?php
+if (! defined('ABSPATH')) {
+	exit; // Exit if accessed directly.
+}
+?>
 <div class="wpfss-page-wrapper wrap">
 	<div class="wpfss-page-header">
 		<div class="wpfss-container wpfss-flex-box">
@@ -88,7 +93,7 @@
 							</div>
 						</div>
 						<div class="postbox">
-							<h3 class="hndle"><?php esc_html_e('Close Button Settings Settings', 'wp-full-screen-search'); ?></h3>
+							<h3 class="hndle"><?php esc_html_e('Close Button Settings', 'wp-full-screen-search'); ?></h3>
 							<div class="inside">
 								<div class="wpfss-row">
 									<div class="wpfss-label"><label for="wpfss_close_button_round_shape"><?php esc_html_e('Make Close Button Round Shape', 'wp-full-screen-search'); ?></label></div>

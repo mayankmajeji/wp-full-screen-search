@@ -1,10 +1,10 @@
 === WP Full Screen Search ===
 Contributors: mayankmajeji, ThemeMantis
 Tags: ajax search, custom search, search, search form, wordpress search
-Requires at least: 4.0
-Tested up to: 6.5.5
+Requires at least: 4.7
+Tested up to: 7.2
 Requires PHP: 5.2
-Stable tag: 1.1
+Stable tag: 1.1.1
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -72,3 +72,14 @@ Yes, from the same settings page.
 
 = 1.1 =
 * Escaped output to enhance security
+
+= 1.1.1 =
+* Fixed: the search overlay opens full screen again. Since version 1.1, browsers ignored the plugin's stylesheet.
+* Fixed: saving the settings without choosing colors no longer makes the overlay see-through. The default colors are used.
+* Fixed: colors with transparency, chosen with the slider, are now saved.
+* Fixed: quotes in the placeholder text no longer get a backslash.
+* Fixed: the welcome notice stays closed after you dismiss it.
+* Fixed: PHP deprecation notices on the settings page with PHP 8.2 and higher.
+* Removed debug messages from the browser console.
+* Requires WordPress 4.7 or higher.
+* Tested up to WordPress 7.2.

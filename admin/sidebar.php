@@ -3,6 +3,9 @@
 /**
  * Plugin Sidebar
  */
+if (! defined('ABSPATH')) {
+	exit; // Exit if accessed directly.
+}
 ?>
 
 <!-- WordPress Tutorials -->

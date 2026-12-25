@@ -3,13 +3,15 @@
 /**
  * Plugin Name: WP Full Screen Search
  * Plugin URI: https://wordpress.org/plugins/wp-full-screen-search/
- * Version: 1.1.0
+ * Version: 1.1.1
+ * Requires at least: 4.7
+ * Requires PHP: 5.2
  * Author: Mayank Majeji, ThemeMantis
  * Author URI: https://thememantis.com/
  * Description: Converts default WordPress search to full screen search overlay
  * License: GPL2
  * Text Domain: wp-full-screen-search
- * Domain Path: languages
+ * Domain Path: /languages
  *
  * WP Full Screen Search is distributed under the terms of the GNU General Public License as published by
  * the Free Software Foundation, either version 2 of the License, or
@@ -25,7 +27,7 @@
  *
  * @package WP Full Screen Search
  * @author Mayank Majeji,ThemeMantis
- * @version 1.1
+ * @version 1.1.1
  */
 // If this file is called directly, abort.
 if (! defined('WPINC')) {
@@ -34,7 +36,7 @@ if (! defined('WPINC')) {
 
 define('WPFSS_PLUGIN_DIR', trailingslashit(plugin_dir_path(__FILE__)));
 define('WPFSS_PLUGIN_URI', plugins_url('', __FILE__));
-define('WPFSS_PLUGIN_VERSION', '1.1.0');
+define('WPFSS_PLUGIN_VERSION', '1.1.1');
 
 /**
  * WP_Full_Screen_Search
@@ -52,6 +54,9 @@ if (! class_exists('WP_Full_Screen_Search')) {
 		private $plugin_name;
 		private $plugin_display_name;
 		private $db_welcome_dismissed_key;
+		private $settings = array();
+		private $message;
+		private $error_message;
 
 		/**
 		 * Init.
@@ -123,7 +128,7 @@ if (! class_exists('WP_Full_Screen_Search')) {
 		{
 			$wpfss_hex_args = array(
 				'type' => 'string',
-				'sanitize_callback' => 'sanitize_hex_color',
+				'sanitize_callback' => array($this, 'wpfss_sanitize_color'),
 			);
 
 			$wpfss_text_args = array(
@@ -136,9 +141,45 @@ if (! class_exists('WP_Full_Screen_Search')) {
 			register_setting($this->plugin_name, 'wpfss_search_box_placeholder_color', $wpfss_hex_args);
 			register_setting($this->plugin_name, 'wpfss_search_box_placeholder_text', $wpfss_text_args);
 			register_setting($this->plugin_name, 'wpfss_search_box_text_color', $wpfss_hex_args);
-			register_setting($this->plugin_name, 'wpfss_close_button_round_shape');
+			register_setting($this->plugin_name, 'wpfss_close_button_round_shape', $wpfss_text_args);
 			register_setting($this->plugin_name, 'wpfss_close_button_background', $wpfss_hex_args);
 			register_setting($this->plugin_name, 'wpfss_close_button_text_color', $wpfss_hex_args);
+		}
+
+		/**
+		 * Sanitize a color from the settings page.
+		 * Accepts hex colors, and rgb() or rgba() colors from the transparency slider.
+		 *
+		 * @since 1.1.1
+		 *
+		 * @param string $color Color to sanitize.
+		 * @return string Sanitized color, or an empty string if it is not valid.
+		 */
+		public function wpfss_sanitize_color($color)
+		{
+			$color = trim((string) $color);
+
+			if (preg_match('/^rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*(,\s*(0|1|0?\.\d+|1\.0+)\s*)?\)$/', $color)) {
+				return preg_replace('/\s+/', '', $color);
+			}
+
+			return (string) sanitize_hex_color($color);
+		}
+
+		/**
+		 * Get a saved color, or the default when none is saved.
+		 *
+		 * @since 1.1.1
+		 *
+		 * @param string $option  Option name.
+		 * @param string $default Default color.
+		 * @return string
+		 */
+		private function wpfss_get_color($option, $default)
+		{
+			$color = $this->wpfss_sanitize_color(get_option($option));
+
+			return '' !== $color ? $color : $default;
 		}
 
 		/**
@@ -167,14 +208,14 @@ if (! class_exists('WP_Full_Screen_Search')) {
 					$this->error_message = esc_html__('Invalid nonce specified. Settings NOT saved.', 'wp-full-screen-search');
 				} else {
 
-					update_option('wpfss_full_screen_background', isset($_REQUEST['wpfss_full_screen_background']) ? sanitize_hex_color($_REQUEST['wpfss_full_screen_background']) : 'rgba(255,255,255,0.95);');
-					update_option('wpfss_search_box_background', isset($_REQUEST['wpfss_search_box_background']) ? sanitize_hex_color($_REQUEST['wpfss_search_box_background']) : '#eeeeee');
-					update_option('wpfss_search_box_placeholder_color', isset($_REQUEST['wpfss_search_box_placeholder_color']) ? sanitize_hex_color($_REQUEST['wpfss_search_box_placeholder_color']) : '#cccccc');
-					update_option('wpfss_search_box_placeholder_text', isset($_REQUEST['wpfss_search_box_placeholder_text']) ? sanitize_text_field($_REQUEST['wpfss_search_box_placeholder_text']) : 'Search');
-					update_option('wpfss_search_box_text_color', isset($_REQUEST['wpfss_search_box_text_color']) ? sanitize_hex_color($_REQUEST['wpfss_search_box_text_color']) : '#666666');
+					update_option('wpfss_full_screen_background', isset($_REQUEST['wpfss_full_screen_background']) ? $this->wpfss_sanitize_color(wp_unslash($_REQUEST['wpfss_full_screen_background'])) : 'rgba(255,255,255,0.95)');
+					update_option('wpfss_search_box_background', isset($_REQUEST['wpfss_search_box_background']) ? $this->wpfss_sanitize_color(wp_unslash($_REQUEST['wpfss_search_box_background'])) : '#eeeeee');
+					update_option('wpfss_search_box_placeholder_color', isset($_REQUEST['wpfss_search_box_placeholder_color']) ? $this->wpfss_sanitize_color(wp_unslash($_REQUEST['wpfss_search_box_placeholder_color'])) : '#cccccc');
+					update_option('wpfss_search_box_placeholder_text', isset($_REQUEST['wpfss_search_box_placeholder_text']) ? sanitize_text_field(wp_unslash($_REQUEST['wpfss_search_box_placeholder_text'])) : 'Search');
+					update_option('wpfss_search_box_text_color', isset($_REQUEST['wpfss_search_box_text_color']) ? $this->wpfss_sanitize_color(wp_unslash($_REQUEST['wpfss_search_box_text_color'])) : '#666666');
 					update_option('wpfss_close_button_round_shape', isset($_REQUEST['wpfss_close_button_round_shape']) ? sanitize_text_field($_REQUEST['wpfss_close_button_round_shape']) : 0);
-					update_option('wpfss_close_button_background', isset($_REQUEST['wpfss_close_button_background']) ? sanitize_hex_color($_REQUEST['wpfss_close_button_background']) : 'rgba(255,255,255,0.95)');
-					update_option('wpfss_close_button_text_color', isset($_REQUEST['wpfss_close_button_text_color']) ? sanitize_hex_color($_REQUEST['wpfss_close_button_text_color']) : '#999999');
+					update_option('wpfss_close_button_background', isset($_REQUEST['wpfss_close_button_background']) ? $this->wpfss_sanitize_color(wp_unslash($_REQUEST['wpfss_close_button_background'])) : 'rgba(255,255,255,0.95)');
+					update_option('wpfss_close_button_text_color', isset($_REQUEST['wpfss_close_button_text_color']) ? $this->wpfss_sanitize_color(wp_unslash($_REQUEST['wpfss_close_button_text_color'])) : '#999999');
 					update_option($this->db_welcome_dismissed_key, 1);
 					$this->message = esc_html__('Settings Saved.', 'wp-full-screen-search');
 				}
@@ -209,7 +250,7 @@ if (! class_exists('WP_Full_Screen_Search')) {
 			wp_enqueue_script('wp-color-picker-alpha', WPFSS_PLUGIN_URI . '/assets/js/wpfss-wp-color-picker-alpha.js', array('wp-color-picker'), WPFSS_PLUGIN_VERSION, true);
 
 			// Enqueue admin styles
-			wp_enqueue_style('wpfss-admin-style', WPFSS_PLUGIN_URI . '/assets/css/wpfss-admin-style.css', array(), WPFSS_PLUGIN_VERSION, false);
+			wp_enqueue_style('wpfss-admin-style', WPFSS_PLUGIN_URI . '/assets/css/wpfss-admin-style.css', array(), WPFSS_PLUGIN_VERSION);
 
 			wp_enqueue_script('wpfss-admin-script', WPFSS_PLUGIN_URI . '/assets/js/wpfss-admin-script.js', array('wp-color-picker'), WPFSS_PLUGIN_VERSION, true);
 		}
@@ -222,33 +263,33 @@ if (! class_exists('WP_Full_Screen_Search')) {
 		public function wpfss_assets()
 		{
 			// Enqueue admin styles
-			wp_enqueue_style('wpfss-style', WPFSS_PLUGIN_URI . '/assets/css/wpfss-style.css', array(), (WPFSS_PLUGIN_URI . 'assets/css/wpfss-style.css'), WPFSS_PLUGIN_VERSION);
+			wp_enqueue_style('wpfss-style', WPFSS_PLUGIN_URI . '/assets/css/wpfss-style.css', array(), WPFSS_PLUGIN_VERSION);
 
 			$border_radius = get_option('wpfss_close_button_round_shape') ? '50%' : 0;
 			$wpfss_custom_css = '
                 #wpfss_form_wrapper{
-                    background: ' . get_option('wpfss_full_screen_background', 'rgba(255,255,255,0.95)') . '
+                    background: ' . $this->wpfss_get_color('wpfss_full_screen_background', 'rgba(255,255,255,0.95)') . '
                 }
                 #wpfss_form_wrapper form div input{
-                    background: ' . get_option('wpfss_search_box_background', '#eeeeee') . ';
-                    color: ' . get_option('wpfss_search_box_text_color', '#666666') . ';
+                    background: ' . $this->wpfss_get_color('wpfss_search_box_background', '#eeeeee') . ';
+                    color: ' . $this->wpfss_get_color('wpfss_search_box_text_color', '#666666') . ';
                 }
                 #wpfss_form_wrapper button.close {
-                    background: ' . get_option('wpfss_close_button_background', 'rgba(255,255,255,0.95)') . ';
-                    color: ' . get_option('wpfss_close_button_text_color', '#999999') . ';
+                    background: ' . $this->wpfss_get_color('wpfss_close_button_background', 'rgba(255,255,255,0.95)') . ';
+                    color: ' . $this->wpfss_get_color('wpfss_close_button_text_color', '#999999') . ';
                     border-radius: ' . $border_radius . ';
                 }
                 #wpfss_form_wrapper form div input:placeholder{
-                    color: ' . get_option('wpfss_search_box_placeholder_color', '#cccccc') . ';
+                    color: ' . $this->wpfss_get_color('wpfss_search_box_placeholder_color', '#cccccc') . ';
                 }
                 #wpfss_form_wrapper form div input::-webkit-input-placeholder{
-                    color: ' . get_option('wpfss_search_box_placeholder_color', '#cccccc') . ';
+                    color: ' . $this->wpfss_get_color('wpfss_search_box_placeholder_color', '#cccccc') . ';
                 }
                 #wpfss_form_wrapper form div input::-moz-placeholder{
-                    color: ' . get_option('wpfss_search_box_placeholder_color', '#cccccc') . ';
+                    color: ' . $this->wpfss_get_color('wpfss_search_box_placeholder_color', '#cccccc') . ';
                 }
                 #wpfss_form_wrapper form div input:-ms-input-placeholder {
-                    color: ' . get_option('wpfss_search_box_placeholder_color', '#cccccc') . ';
+                    color: ' . $this->wpfss_get_color('wpfss_search_box_placeholder_color', '#cccccc') . ';
                 }
                 ';
 
@@ -278,7 +319,7 @@ if (! class_exists('WP_Full_Screen_Search')) {
 				<button type="button" class="close" id="wpfss_close_button">X</button>
 				<form role="search" method="get" action="<?php echo esc_url(home_url('/')); ?>" id="wpfss_search_form">
 					<div id="wpfss_container">
-						<input type="text" name="s" placeholder="<?php echo esc_attr(get_option('wpfss_search_box_placeholder_text', 'Search')); ?>" id="wpfss_input_text" />
+						<input type="text" name="s" placeholder="<?php echo esc_attr(get_option('wpfss_search_box_placeholder_text', __('Search', 'wp-full-screen-search'))); ?>" id="wpfss_input_text" />
 					</div>
 				</form>
 			</div>

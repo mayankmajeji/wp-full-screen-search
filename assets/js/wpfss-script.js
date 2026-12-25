@@ -1,12 +1,10 @@
 // When the document is ready...
 jQuery(document).ready(function ($) {
-    console.log('Ready');
     // ... display the Full Screen search when:
     // 1. The user focuses on a search field, or
     // 2. The user clicks the Search button
     $('form[role=search] input, form[role=search] button').on('focus, click', function (event) {
         // Prevent the default action
-        console.log('Hello');
         event.preventDefault();
 
         // Display the Full Screen Search
